@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FourCast</title>
+<meta name="description" content="Four weather models, one answer — and a mark where they disagree.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1320">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FourCast">
+<style>
+:root {
+  --bg: #0d1320; --card: #161f31; --card2: #1c2740; --line: #26324c;
+  --text: #e9eef8; --dim: #93a0b8; --accent: #f5b84a; --warn: #ffb020; --ok: #6fd08c; --bad: #ff8a7a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 540px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+  padding: env(safe-area-inset-top) 14px calc(18px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+}
+a { color: var(--accent); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dim { color: var(--dim); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin: 26px 2px 8px; font-weight: 600; }
+
+/* header */
+#top { display: flex; align-items: center; gap: 6px; padding: 10px 0 4px; }
+#placeBtn {
+  flex: 1; min-width: 0; text-align: left; font-size: 21px; font-weight: 650; min-height: 48px;
+  display: flex; align-items: center; gap: 6px;
+}
+#placeName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#placeBtn .caret { color: var(--dim); font-size: 14px; }
+.ibtn { width: 48px; height: 48px; border-radius: 50%; font-size: 22px; display: grid; place-items: center; color: var(--dim); }
+.ibtn:active { background: var(--card); }
+.spin > span { display: inline-block; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin > span { animation: none; opacity: .5; } }
+
+.status { color: var(--dim); font-size: 13px; margin: 0 2px 6px; }
+.banner { background: #3a2a10; border: 1px solid #6b4d16; color: #ffd58a; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 4px 0 10px; }
+
+/* weather icon + split mark */
+.wx { position: relative; display: inline-block; line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.wx.big { font-size: 84px; }
+.wx.mid { font-size: 38px; width: 50px; text-align: center; }
+.wx.small { font-size: 24px; width: 34px; text-align: center; }
+.wx .warn { position: absolute; right: -0.28em; bottom: -0.12em; font-size: .42em; filter: drop-shadow(0 0 2px var(--bg)); }
+.wx.small .warn { font-size: .55em; right: -0.2em; }
+
+/* now */
+.now, .day-head { text-align: center; padding: 8px 0 4px; }
+.now-top { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.now-temp { font-size: 76px; font-weight: 200; letter-spacing: -2px; line-height: 1; }
+.now-sub { margin-top: 8px; font-size: 15px; }
+.now-line { margin-top: 10px; font-size: 18px; font-weight: 600; }
+.day-head-t { font-size: 40px; font-weight: 300; margin-top: 4px; }
+.pr { white-space: nowrap; }
+
+.verdict { border-radius: 12px; padding: 10px 12px; margin: 14px 0 6px; font-size: 15px; background: var(--card); border: 1px solid var(--line); }
+.verdict.split { border-color: #6b4d16; background: #2a2212; }
+.verdict .vmark { margin-right: 2px; }
+
+/* day list */
+.days, .hours, .places, .plain { list-style: none; margin: 0; padding: 0; }
+.days { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.days li + li { border-top: 1px solid var(--line); }
+.day { display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 12px; color: inherit; text-decoration: none; min-height: 68px; }
+.day:active { background: var(--card2); }
+.day-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.day-name { font-size: 17px; font-weight: 600; }
+.day-name .dim { font-weight: 400; font-size: 14px; }
+.day-sub { font-size: 13.5px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.day-sub .pr { color: var(--text); }
+.day-sub .pr.dim, .day-sub .dim { color: var(--dim); }
+.day-temp { display: flex; flex-direction: column; align-items: flex-end; font-size: 15px; min-width: 44px; }
+.day-temp b { font-size: 21px; font-weight: 650; }
+.chev { color: var(--dim); font-size: 22px; }
+.tag { font-size: 11px; font-weight: 600; color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
+
+/* sheet */
+.sheet-head { display: flex; align-items: center; gap: 4px; padding: 10px 0 4px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.sheet-head h2 { font-size: 19px; margin: 0; font-weight: 650; }
+#sheetBody p { margin: 8px 2px; }
+
+/* models table */
+.models { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 15px; }
+.models th, .models td { padding: 10px 6px; text-align: right; border-top: 1px solid var(--line); vertical-align: middle; }
+.models thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--dim); }
+.models th:first-child { text-align: left; padding-left: 12px; font-weight: 600; }
+.models td:last-child, .models th:last-child { padding-right: 12px; }
+.models td.sky, .models thead th:nth-child(2) { text-align: left; }
+.models .sky span[aria-hidden] { font-size: 22px; vertical-align: -3px; }
+.models .skyl { font-size: 13px; color: var(--dim); }
+.models tr.gone td { text-align: left; color: var(--dim); font-size: 13px; }
+.models tr.gone th { color: var(--dim); }
+.units { font-size: 12px; text-align: right; margin: 6px 4px 0 !important; }
+@media (max-width: 400px) { .models .skyl { display: none; } }
+
+/* hours */
+.hint { font-size: 13px; margin: 0 2px 8px !important; }
+.hours { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.hours li + li { border-top: 1px solid var(--line); }
+.hour { width: 100%; display: grid; grid-template-columns: 58px 44px 52px 1fr 64px; align-items: center; gap: 4px; padding: 8px 12px; min-height: 52px; text-align: left; font-variant-numeric: tabular-nums; }
+.hour:active { background: var(--card2); }
+.h-time { color: var(--dim); }
+.h-temp { font-weight: 650; font-size: 18px; text-align: right; padding-right: 6px; }
+.h-rain { font-size: 14px; padding-left: 8px; }
+.h-wind { font-size: 14px; text-align: right; color: var(--dim); }
+.hour-models { background: var(--card2); padding: 8px 12px 10px; font-size: 14px; }
+.hm { display: grid; grid-template-columns: 1fr 30px 44px 70px 70px; gap: 4px; align-items: center; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.hm > span { text-align: right; }
+.hm .hm-name { text-align: left; color: var(--dim); }
+.hm-why { margin-top: 6px; color: #ffd58a; font-size: 13px; }
+
+/* picker + settings */
+#q { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 17px; padding: 0 14px; margin-top: 6px; }
+.wide { display: block; width: 100%; min-height: 52px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 600; margin-top: 10px; padding: 8px 12px; }
+.wide:active { background: var(--card2); }
+.places { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.places:empty { display: none; }
+.places li + li { border-top: 1px solid var(--line); }
+.places li.hint { padding: 14px 12px; margin: 0 !important; }
+.place { width: 100%; text-align: left; padding: 10px 14px; min-height: 56px; display: flex; flex-direction: column; justify-content: center; }
+.place:active { background: var(--card2); }
+.place-n { font-size: 17px; font-weight: 600; }
+.place-s { font-size: 13px; }
+.segs { display: flex; gap: 8px; }
+.seg { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; padding: 4px 6px; }
+.seg.on { border-color: var(--accent); color: var(--accent); background: #2a2212; }
+.plain li { padding: 4px 2px; }
+.err { text-align: center; padding: 40px 8px; }
+
+#foot { margin-top: auto; padding-top: 26px; font-size: 12px; color: var(--dim); text-align: center; }
+#foot a { color: var(--dim); }
+noscript p { padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="top">
+    <button id="placeBtn" type="button" data-act="place"><span aria-hidden="true">📍</span><span id="placeName">Regensburg</span><span class="caret" aria-hidden="true">▾</span></button>
+    <button id="refreshBtn" class="ibtn" type="button" data-act="refresh" aria-label="Refresh"><span aria-hidden="true">↻</span></button>
+    <button id="setBtn" class="ibtn" type="button" data-act="settings" aria-label="Settings"><span aria-hidden="true">⚙</span></button>
+  </header>
+
+  <main id="main"></main>
+
+  <section id="sheet" hidden>
+    <div class="sheet-head">
+      <button id="backBtn" class="ibtn" type="button" data-act="back" aria-label="Back"><span aria-hidden="true">←</span></button>
+      <h2 id="sheetTitle"></h2>
+    </div>
+    <div id="sheetBody"></div>
+  </section>
+
+  <noscript><p>FourCast needs JavaScript to ask the four weather models.</p></noscript>
+  <footer id="foot"></footer>
+</div>
+<script src="core.js"></script>
+<script src="view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
