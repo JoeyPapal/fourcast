@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var DEFAULT_PLACE = { id: '49.013,12.102', name: 'Regensburg', admin1: 'Bayern', country: '', lat: 49.0134, lon: 12.1016 };
   var LS = { place: 'fc.place', lang: 'fc.lang', recent: 'fc.recent', cache: 'fc.cache' };
   var STALE_MS = 10 * 60 * 1000;   // refresh when the page comes back after this long
@@ -23,8 +23,9 @@
   /* ---- state ---- */
   var langPref = load(LS.lang, 'auto');
   if (langPref !== 'de' && langPref !== 'en') langPref = 'auto';
-  var place = load(LS.place, null);
-  if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') place = DEFAULT_PLACE;
+  /* Every open starts on the home place (his call 05.12.2026); another place is a peek for this open only.
+     The last pick is still saved (LS.place) and stays in the recent list, it just no longer decides the start. */
+  var place = DEFAULT_PLACE;
   var recent = load(LS.recent, []);
   if (!Array.isArray(recent)) recent = [];
   var data = null, fetchedAt = 0, lastError = null, offline = false, loading = false;
@@ -84,7 +85,8 @@
         fetchedAt = Date.now();
         lastError = null;
         offline = false;
-        save(LS.cache, { id: p.id, t: fetchedAt, data: d });
+        // Only the home place is kept for the next open: a peek at another city must not evict it.
+        if (p.id === DEFAULT_PLACE.id) save(LS.cache, { id: p.id, t: fetchedAt, data: d });
       })
       .catch(function (e) {
         if (p.id !== place.id) return;
