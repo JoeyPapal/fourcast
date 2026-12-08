@@ -1,7 +1,7 @@
 /* FourCast service worker — caches the app shell only. The forecast itself always goes to the network
    (the page keeps its own last good answer in localStorage).
    Bump VERSION with every release: the old cache is dropped when the new worker takes over. */
-var VERSION = 'fourcast-1.1.0';
+var VERSION = 'fourcast-1.1.1';
 var SHELL = [
   './',
   'index.html',

@@ -270,6 +270,17 @@
     out.cat = vote(live);
     out.kind = out.cat ? (GROUP[out.cat] === 'dry' ? 'dry' : GROUP[out.cat] === 'snow' ? 'snow' : 'wet') : null;
 
+    // The blended line prints the amounts of the models that share the winning kind — never the middle
+    // of rain models and snow models together: that showed "a little of both" on an either/or hour.
+    // Both figures now appear only when the majority itself expects a mix.
+    if (out.kind === 'wet' || out.kind === 'snow') {
+      var same = live.filter(function (r) { return r.kind === out.kind; });
+      if (same.length) {
+        out.liq = median(same.map(function (r) { return r.liq; }));
+        out.snow = median(same.map(function (r) { return r.snow; }));
+      }
+    }
+
     // rule 1 — dry vs wet, rain vs snow (a trace on one model is not a disagreement)
     var kinds = { dry: [], wet: [], snow: [] };
     var wetMax = 0;

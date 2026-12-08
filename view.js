@@ -42,7 +42,7 @@
       about1: 'FourCast asks four independent weather models and shows what they agree on: the middle value of the four, and the sky most of them see.',
       about2: 'The ⚠️ mark means they disagree — one sees rain where the others stay dry, rain against snow, daily highs 4° or more apart, or very different rain totals. Tap the day to see which model is the odd one out.',
       about3: 'Météo-France only reaches about four to five days ahead; after that three models vote. Rain chance (%) is not published by every model.',
-      about4: '💧 is rain in millimetres, ❄️ is snow in centimetres. The 🧊 mark means at least one model has rain falling at 0° or below: freezing rain, black ice.',
+      about4: '💧 is rain in millimetres, ❄️ is snow in centimetres. Both on one line means both are expected; when the models only disagree on which, the line shows what most of them see and the ⚠️ marks the dissent. The 🧊 mark means at least one model has rain falling at 0° or below: freezing rain, black ice.',
       credit: 'Weather data by', version: 'Version', reload: 'Reload the app', back: 'Back', refresh: 'Refresh', change: 'Change place'
     },
     de: {
@@ -80,7 +80,7 @@
       about1: 'FourCast fragt vier unabhängige Wettermodelle und zeigt, worin sie sich einig sind: den mittleren Wert der vier und den Himmel, den die meisten sehen.',
       about2: 'Das ⚠️ heißt: sie sind sich uneinig — eines sieht Regen, wo die anderen trocken bleiben, Regen gegen Schnee, Höchstwerte 4° oder mehr auseinander oder sehr verschiedene Regenmengen. Den Tag antippen zeigt, welches Modell aus der Reihe tanzt.',
       about3: 'Météo-France reicht nur etwa vier bis fünf Tage weit; danach stimmen drei Modelle ab. Die Regenwahrscheinlichkeit (%) gibt nicht jedes Modell an.',
-      about4: '💧 ist Regen in Millimetern, ❄️ ist Schnee in Zentimetern. Das 🧊 heißt: mindestens ein Modell hat Regen bei 0° oder darunter — gefrierender Regen, Glatteis.',
+      about4: '💧 ist Regen in Millimetern, ❄️ ist Schnee in Zentimetern. Beides in einer Zeile heißt: beides wird erwartet; sind sich die Modelle nur uneinig, was fällt, zeigt die Zeile, was die meisten sehen, und das ⚠️ markiert den Widerspruch. Das 🧊 heißt: mindestens ein Modell hat Regen bei 0° oder darunter — gefrierender Regen, Glatteis.',
       credit: 'Wetterdaten von', version: 'Version', reload: 'App neu laden', back: 'Zurück', refresh: 'Aktualisieren', change: 'Ort ändern'
     }
   };

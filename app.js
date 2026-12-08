@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var DEFAULT_PLACE = { id: '49.013,12.102', name: 'Regensburg', admin1: 'Bayern', country: '', lat: 49.0134, lon: 12.1016 };
   var LS = { place: 'fc.place', lang: 'fc.lang', recent: 'fc.recent', cache: 'fc.cache' };
   var STALE_MS = 10 * 60 * 1000;   // refresh when the page comes back after this long
