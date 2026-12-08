@@ -33,13 +33,15 @@
       WET_SURE: 0.5,     // mm/h
       DRYWET_MIN: 0.5,   // mm/h: dry-vs-wet only splits an hour when the wettest model has this much
       MIX_MIN: 0.3,      // mm/h: rain-vs-snow only splits an hour when the wettest model has this much
-      TEMP_SPREAD: 5     // °C between models in one hour -> split
+      TEMP_SPREAD: 5,    // °C between models in one hour -> split
+      ICE_TEMP: 0,       // °C: rain falling at or below this ...
+      ICE_MIN: 0.1       // mm/h of liquid: ... from this much on = freezing rain possible
     }
   };
 
-  var HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'snowfall',
+  var HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'snowfall', 'rain', 'showers',
     'weather_code', 'wind_speed_10m', 'wind_gusts_10m', 'is_day'];
-  var DAILY = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'snowfall_sum',
+  var DAILY = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'snowfall_sum', 'rain_sum', 'showers_sum',
     'precipitation_probability_max', 'wind_speed_10m_max', 'wind_gusts_10m_max', 'weather_code',
     'sunrise', 'sunset'];
 
@@ -119,12 +121,23 @@
       data.hourly.time.length && data.daily.time.length);
   }
 
+  // Liquid water in mm: the model's own rain + showers; without them, what is left of the total
+  // once the snow is taken out (0.7 cm of snow = 1 mm of water).
+  function liquidOf(rain, showers, p, s) {
+    if (has(rain) || has(showers)) return (has(rain) ? rain : 0) + (has(showers) ? showers : 0);
+    if (!has(p)) return null;
+    return Math.max(0, p - (has(s) ? s : 0) / 0.7);
+  }
+
   /* ---- one model, one day / one hour ---- */
   function classify(row, th) {
     // kind: 'dry' | 'wet' | 'snow' — what this model says falls from the sky.
     // eff:  the category used for the icon vote (a wet code with a trace amount votes "overcast").
+    // over: true when the amounts overruled a snow code (see below).
     var p = has(row.precip) ? row.precip : 0;
     var s = has(row.snow) ? row.snow : 0;
+    var liq = has(row.liq) ? row.liq : 0;
+    row.over = false;
     var cat = row.cat;
     var g = cat ? GROUP[cat] : null;
     var wetCode = g === 'liquid' || g === 'snow' || g === 'thunder';
@@ -136,12 +149,15 @@
     }
     // snowfall is in cm; 0.7 cm of snow = 1 mm of water. "Mostly snow" = more than half of the water.
     var mostlySnow = s > 0 && s >= 0.35 * p;
-    if (g === 'snow' || (!wetCode && mostlySnow)) {
+    // A snow CODE over water that is mostly liquid is rain, whatever the code says: a day's code is
+    // its "worst" hour, so one snowy morning used to paint a rainy day white. Needs the snowfall figure.
+    row.over = g === 'snow' && has(row.snow) && !mostlySnow && liq >= th.WET_MIN;
+    if ((g === 'snow' && !row.over) || (!wetCode && mostlySnow)) {
       row.kind = 'snow';
       row.eff = g === 'snow' ? cat : 'snow';
     } else {
       row.kind = 'wet';
-      row.eff = wetCode ? cat : 'rain';
+      row.eff = wetCode && !row.over ? cat : 'rain';
     }
     return row;
   }
@@ -159,6 +175,7 @@
       gust: pick(b, 'wind_gusts_10m_max', model.id, di),
       code: pick(b, 'weather_code', model.id, di)
     };
+    r.liq = liquidOf(pick(b, 'rain_sum', model.id, di), pick(b, 'showers_sum', model.id, di), r.precip, r.snow);
     r.cat = catOf(r.code);
     r.has = has(r.tmax) || has(r.tmin) || has(r.code);
     r.temp = r.tmax; // the value the temperature-spread rule looks at
@@ -179,9 +196,13 @@
       code: pick(b, 'weather_code', model.id, hi),
       isDay: pick(b, 'is_day', model.id, hi)
     };
+    r.liq = liquidOf(pick(b, 'rain', model.id, hi), pick(b, 'showers', model.id, hi), r.precip, r.snow);
     r.cat = catOf(r.code);
     r.has = has(r.temp) || has(r.code);
     if (r.has) classify(r, T.HOUR);
+    // ice: the model's own freezing code, or liquid falling into air at or below 0° — freezing rain possible
+    r.ice = r.has && (isFreezing(r.code) ||
+      (r.kind !== 'dry' && has(r.temp) && r.temp <= T.HOUR.ICE_TEMP && has(r.liq) && r.liq >= T.HOUR.ICE_MIN));
     return r;
   }
 
@@ -237,6 +258,8 @@
     out.tmin = med('tmin');
     out.precip = med('precip');
     out.snow = med('snow');
+    out.liq = med('liq');
+    out.ice = live.filter(function (r) { return r.ice; }).map(function (r) { return r.model.short; });
     out.prob = med('prob');
     out.wind = med('wind');
     out.gust = med('gust');
@@ -310,6 +333,30 @@
     return data.daily.time.indexOf(data.hourly.time[hi].slice(0, 10));
   }
 
+  /* ---- what the hours of one day say, so the day's verdict cannot contradict them ---- */
+  // fromHi: only hours from this index on (today: "now"); -1 / undefined = the whole day.
+  function hoursSummary(data, di, fromHi) {
+    var idx = hoursOfDay(data, di).filter(function (i) { return !(fromHi >= 0) || i >= fromHi; });
+    var out = { hours: 0, split: [], first: null, ice: [], iceModels: [] };
+    var seen = {};
+    idx.forEach(function (i) {
+      var h = hourView(data, i);
+      if (!h.n) return;
+      out.hours++;
+      if (h.split) {
+        out.split.push(h.time);
+        // the reason quoted is a rain / snow / dry one when there is one, else the first split hour's
+        var kindHere = h.reasons.some(function (r) { return r.type === 'kind'; });
+        if (!out.first || (kindHere && !out.firstIsKind)) { out.first = h; out.firstIsKind = kindHere; }
+      }
+      if (h.ice.length) {
+        out.ice.push(h.time);
+        h.ice.forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.iceModels.push(m); } });
+      }
+    });
+    return out;
+  }
+
   /* ---- the "next hours" line ---- */
   function outlook(data, hi, hours) {
     hours = hours || T.OUTLOOK_HOURS;
@@ -324,7 +371,7 @@
         time: v.time,
         wet: wetModels.length > 0 && wetModels.length * 2 >= v.n,
         any: wetModels.length > 0,
-        kind: snowN * 2 > wetModels.length ? 'snow' : 'wet',
+        kind: snowN * 2 >= wetModels.length ? 'snow' : 'wet', // a tie goes to snow, as in vote()
         models: wetModels.map(function (r) { return r.model.short; })
       });
     }
@@ -346,6 +393,7 @@
     has: has, median: median, pick: pick,
     dayRow: dayRow, hourRow: hourRow, consensus: consensus,
     dayView: dayView, hourView: hourView,
-    nowIndex: nowIndex, hoursOfDay: hoursOfDay, dayIndexOf: dayIndexOf, outlook: outlook
+    nowIndex: nowIndex, hoursOfDay: hoursOfDay, dayIndexOf: dayIndexOf, outlook: outlook,
+    liquidOf: liquidOf, hoursSummary: hoursSummary
   };
 });

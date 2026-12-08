@@ -78,6 +78,8 @@ h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: v
 .verdict { border-radius: 12px; padding: 10px 12px; margin: 14px 0 6px; font-size: 15px; background: var(--card); border: 1px solid var(--line); }
 .verdict.split { border-color: #6b4d16; background: #2a2212; }
 .verdict .vmark { margin-right: 2px; }
+.verdict.ice { border-color: #2f5f86; background: #12222f; margin-top: 6px; }
+.u { font-size: .8em; color: var(--dim); }
 
 /* day list */
 .days, .hours, .places, .plain { list-style: none; margin: 0; padding: 0; }
@@ -110,6 +112,7 @@ h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: v
 .models td.sky, .models thead th:nth-child(2) { text-align: left; }
 .models .sky span[aria-hidden] { font-size: 22px; vertical-align: -3px; }
 .models .skyl { font-size: 13px; color: var(--dim); }
+.models td.fall { font-size: 14px; line-height: 1.5; white-space: nowrap; }
 .models tr.gone td { text-align: left; color: var(--dim); font-size: 13px; }
 .models tr.gone th { color: var(--dim); }
 .units { font-size: 12px; text-align: right; margin: 6px 4px 0 !important; }
@@ -126,7 +129,7 @@ h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: v
 .h-rain { font-size: 14px; padding-left: 8px; }
 .h-wind { font-size: 14px; text-align: right; color: var(--dim); }
 .hour-models { background: var(--card2); padding: 8px 12px 10px; font-size: 14px; }
-.hm { display: grid; grid-template-columns: 1fr 30px 44px 70px 70px; gap: 4px; align-items: center; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.hm { display: grid; grid-template-columns: 1fr 30px 44px minmax(88px, auto) 62px; gap: 4px; align-items: center; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .hm > span { text-align: right; }
 .hm .hm-name { text-align: left; color: var(--dim); }
 .hm-why { margin-top: 6px; color: #ffd58a; font-size: 13px; }
